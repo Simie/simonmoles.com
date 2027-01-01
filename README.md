@@ -1,9 +1,25 @@
-# Simon's Website [![Build Status](https://travis-ci.org/Simie/simonmoles.com.svg?branch=master)](https://travis-ci.org/Simie/simonmoles.com)
+# Simon Moles
 
-My personal blog + portfolio. Built using the [Frasco](https://github.com/ixkaito/frasco) starter project.
+Personal blog and portfolio at [simonmoles.com](https://simonmoles.com). Built with Jekyll and Ruby 3.3.
 
-# Usage
+```sh
+bundle install
+bundle exec jekyll serve
+```
 
-`npm start` to run the development server.
+To run the same checks as GitHub Actions, stop the preview server and run
 
-`npm run build --production` to build for production.
+```sh
+JEKYLL_ENV=production bundle exec jekyll build
+bundle exec ruby scripts/check.rb
+```
+
+Keep images under `assets/images/`. Jekyll compiles `assets/css/main.scss` using the partials in
+`assets/_sass/`. The checker verifies the existing URLs, local links, assets and Atom feed.
+
+## Publishing
+
+| Branch | Site |
+| --- | --- |
+| `staging` | [staging.simonmoles.com](https://staging.simonmoles.com) |
+| `master` | [simonmoles.com](https://simonmoles.com) |

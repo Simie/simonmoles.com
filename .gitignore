@@ -40,3 +40,5 @@ doc/
 .DS_Store
 .idea
 .secret
+
+.jekyll-cache/

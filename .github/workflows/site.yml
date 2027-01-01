@@ -1,0 +1,61 @@
+name: Site
+on:
+  pull_request:
+  push:
+    branches: [master, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - run: JEKYLL_ENV=production bundle exec jekyll build
+      - run: bundle exec ruby scripts/check.rb
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: _site/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: _site
+      - name: Publish only the built tree
+        env:
+          TARGET: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'dist-production' || 'dist-staging' }}
+        run: |
+          # An older build may finish after a newer push.
+          tip=$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)
+          if [ "$tip" != "$GITHUB_SHA" ]; then exit 0; fi
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          parent=()
+          if [ -n "$(git ls-remote origin "refs/heads/$TARGET")" ]; then
+            git fetch --depth=1 origin "refs/heads/$TARGET"
+            parent=(-p FETCH_HEAD)
+          fi
+          git add -f _site
+          tree=$(git write-tree --prefix=_site/)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Build $GITHUB_SHA")
+          git push origin "$commit:refs/heads/$TARGET"
