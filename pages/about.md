@@ -43,4 +43,4 @@ This website is powered by [Jekyll][jekyll]. The source code is available on [Gi
 [github_repo]: {{ site.github_repository }}
 [blog_post]: {% link _posts/blog/2017-06-05-new-blog-hello-world.md %}
 [stompy_robot]: https://www.stompyrobot.uk
-[projects]: {{ '/projects' | relative_link }}
+[projects]: {{ '/projects/' | relative_url }}
